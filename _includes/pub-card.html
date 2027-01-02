@@ -1,0 +1,21 @@
+{% assign p = include.post %}
+{% if p.paperurl %}{% assign main_url = p.paperurl %}{% else %}{% assign main_url = p.url | prepend: site.baseurl %}{% endif %}
+<article class="pub">
+  <a class="pub__thumb{% unless p.teaser %} pub__thumb--text{% endunless %}" href="{{ main_url }}" aria-hidden="true" tabindex="-1">
+    {% if p.teaser %}<img src="{{ p.teaser | prepend: site.baseurl }}" alt="" loading="lazy">{% else %}<span>{{ p.venue_short }}</span>{% endif %}
+  </a>
+  <div class="pub__body">
+    <h3 class="pub__title"><a href="{{ main_url }}">{{ p.title }}</a></h3>
+    {% if p.authors %}<p class="pub__authors">{{ p.authors | replace: "Hung-Min Hsu", "<strong>Hung-Min Hsu</strong>" }}</p>{% endif %}
+    <p class="pub__venue"><span class="pub__badge">{{ p.venue_short }}</span>{% if p.note %} <span class="pub__note">{{ p.note }}</span>{% endif %}</p>
+    <p class="pub__links">
+      {% if p.paperurl %}<a href="{{ p.paperurl }}">Paper</a>{% endif %}
+      {% if p.openreview %}<a href="https://openreview.net/forum?id={{ p.openreview }}">OpenReview</a>{% endif %}
+      {% if p.arxiv %}{% unless p.paperurl contains "arxiv.org" %}<a href="https://arxiv.org/abs/{{ p.arxiv }}">arXiv</a>{% endunless %}{% endif %}
+      {% if p.projecturl %}<a href="{{ p.projecturl }}">Project</a>{% endif %}
+      {% if p.videourl %}<a href="{{ p.videourl }}">Video</a>{% endif %}
+      {% if p.codeurl %}<a href="{{ p.codeurl }}">Code</a>{% endif %}
+      {% if p.layout == "project" %}<a href="{{ p.url | prepend: site.baseurl }}">Project page</a>{% elsif p.has_abstract %}<a href="{{ p.url | prepend: site.baseurl }}">Abstract</a>{% endif %}
+    </p>
+  </div>
+</article>

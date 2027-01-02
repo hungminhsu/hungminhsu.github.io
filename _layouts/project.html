@@ -1,0 +1,28 @@
+---
+layout: default
+---
+<div id="main" role="main" class="project">
+  <article class="project__wrap">
+    <header class="project__hero">
+      <p class="project__venue"><span class="pub__badge">{{ page.venue_short }}</span>{% if page.note %} <span class="pub__note">{{ page.note }}</span>{% endif %}</p>
+      <h1 class="project__title">{{ page.title }}</h1>
+      <p class="project__authors">{{ page.authors | replace: "Hung-Min Hsu", "<a href='/'>Hung-Min Hsu</a>" }}</p>
+      {% if page.tldr %}<p class="project__tldr">{{ page.tldr }}</p>{% endif %}
+      <p class="project__links">
+        {% if page.paperurl %}<a href="{{ page.paperurl }}">Paper</a>{% endif %}
+        {% if page.openreview %}<a href="https://openreview.net/forum?id={{ page.openreview }}">OpenReview</a>{% endif %}
+        {% if page.codeurl %}<a href="{{ page.codeurl }}">Code</a>{% endif %}
+        <a href="#results">Interactive results</a>
+        <a href="#bibtex">BibTeX</a>
+      </p>
+    </header>
+    {% if page.stats %}
+    <section class="project__stats">
+      {% for s in page.stats %}<div class="pstat"><p class="pstat__num">{{ s.num }}</p><p class="pstat__lab">{{ s.label }}</p></div>{% endfor %}
+    </section>
+    {% endif %}
+    <section class="project__body">
+      {{ content }}
+    </section>
+  </article>
+</div>

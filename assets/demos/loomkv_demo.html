@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoomKV: memory under a 24 GB cap</title>
+<meta name="description" content="Peak prefill memory and resident sessions under a 24 GB in-process cap.">
+<style>
+:root{--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e4e4e4;--off:#cfcfcf;--c1:#257de0;--c2:#f47230;--c3:#00b894;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#333333;--off:#4a4a4a;--c1:#338ced;--c2:#e76624;--c3:#00a888;color-scheme:dark}}
+:root[data-theme="dark"]{--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#333333;--off:#4a4a4a;--c1:#338ced;--c2:#e76624;--c3:#00a888;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding:12px 0;background:var(--surface);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:0 10px;position:relative}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:18px;line-height:1.3;margin:0;font-weight:600}
+h2{font-size:14px;margin:14px 0 0;font-weight:600}
+p{margin:2px 0 4px;color:var(--ink2);font-size:13px}
+button{font:inherit;font-size:12px;color:var(--ink2);background:none;border:1px solid var(--grid);border-radius:4px;padding:3px 10px;cursor:pointer}
+button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:580px;height:auto}
+svg text{fill:var(--ink2);font-size:12px;font-family:inherit}
+svg text.b{fill:var(--ink);font-weight:600;font-size:13px}
+svg text.n{fill:var(--ink);font-weight:600;font-size:26px}
+[data-tip]:hover .hl{filter:brightness(1.15)}
+details{margin-top:8px;font-size:13px;color:var(--ink2)}
+summary{cursor:pointer}
+table{border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:3px 12px 3px 0;border-bottom:1px solid var(--grid);font-weight:400}
+th{color:var(--ink)}th:first-child,td:first-child{text-align:left}
+#tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--off);border-radius:4px;padding:5px 9px;font-size:12px;max-width:260px;display:none;z-index:2}
+#tip b{display:block;font-size:13px}#tip span{color:var(--ink2)}
+@keyframes s60{0%,3.75%{opacity:0}5.94%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s60{animation:s60 16s linear infinite}
+@keyframes s210{0%,13.12%{opacity:0}15.31%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s210{animation:s210 16s linear infinite}
+@keyframes s250{0%,15.62%{opacity:0}17.81%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s250{animation:s250 16s linear infinite}
+@keyframes s360{0%,22.50%{opacity:0}24.69%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s360{animation:s360 16s linear infinite}
+@keyframes s400{0%,25.00%{opacity:0}27.19%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s400{animation:s400 16s linear infinite}
+@keyframes s480{0%,30.00%{opacity:0}32.19%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s480{animation:s480 16s linear infinite}
+@keyframes s600{0%,37.50%{opacity:0}39.69%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s600{animation:s600 16s linear infinite}
+@keyframes s760{0%,47.50%{opacity:0}49.69%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s760{animation:s760 16s linear infinite}
+@keyframes s860{0%,53.75%{opacity:0}55.94%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s860{animation:s860 16s linear infinite}
+@keyframes s940{0%,58.75%{opacity:0}60.94%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s940{animation:s940 16s linear infinite}
+@keyframes s960{0%,60.00%{opacity:0}62.19%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s960{animation:s960 16s linear infinite}
+@keyframes s980{0%,61.25%{opacity:0}63.44%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s980{animation:s980 16s linear infinite}
+@keyframes s1000{0%,62.50%{opacity:0}64.69%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s1000{animation:s1000 16s linear infinite}
+@keyframes s1020{0%,63.75%{opacity:0}65.94%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s1020{animation:s1020 16s linear infinite}
+@keyframes s1040{0%,65.00%{opacity:0}67.19%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s1040{animation:s1040 16s linear infinite}
+@keyframes s1060{0%,66.25%{opacity:0}68.44%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s1060{animation:s1060 16s linear infinite}
+@keyframes s1080{0%,67.50%{opacity:0}69.69%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s1080{animation:s1080 16s linear infinite}
+@keyframes s1100{0%,68.75%{opacity:0}70.94%,96.25%{opacity:1}100%{opacity:0}}
+.anim .s1100{animation:s1100 16s linear infinite}
+@media (prefers-reduced-motion:reduce){.anim *{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>LoomKV reads 224 frames under a 24 GB memory cap</h1><button id="play" type="button" hidden>Pause</button></div>
+<p>Qwen2-VL-7B at native resolution. The cap is enforced in-process on a 48 GB card. “Chunked dense” is the same block-by-block prefill without compression.</p>
+<h2>Peak memory while reading the video (GB)</h2>
+<div class="scroll"><svg viewBox="0 0 700 330" role="group" aria-label="Peak prefill memory against number of video frames under a 24 GB cap">
+<line x1="46" x2="690" y1="286" y2="286" stroke="var(--grid)"/><text x="38" y="290" text-anchor="end">16</text>
+<line x1="46" x2="690" y1="232" y2="232" stroke="var(--grid)"/><text x="38" y="236" text-anchor="end">18</text>
+<line x1="46" x2="690" y1="178" y2="178" stroke="var(--grid)"/><text x="38" y="182" text-anchor="end">20</text>
+<line x1="46" x2="690" y1="124" y2="124" stroke="var(--grid)"/><text x="38" y="128" text-anchor="end">22</text>
+<text x="38" y="74" text-anchor="end">24</text><line x1="46" x2="690" y1="70" y2="70" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="46" y="60" class="b">24 GB cap</text>
+<text x="76" y="305" text-anchor="middle">64</text>
+<text x="267" y="305" text-anchor="middle">128</text>
+<text x="363" y="305" text-anchor="middle">160</text>
+<text x="459" y="305" text-anchor="middle">192</text>
+<text x="554" y="305" text-anchor="middle">224</text>
+<text x="650" y="305" text-anchor="middle">256</text>
+<text x="363" y="325" text-anchor="middle">Video frames in the prompt</text>
+<line class="s210" x1="76.0" y1="186.1" x2="267.3" y2="107.8" stroke="var(--c3)" stroke-width="2" stroke-linecap="round"/>
+<line class="s210" x1="76.0" y1="210.4" x2="267.3" y2="161.8" stroke="var(--c1)" stroke-width="2" stroke-linecap="round"/>
+<line class="s360" x1="267.3" y1="161.8" x2="363.0" y2="134.8" stroke="var(--c1)" stroke-width="2" stroke-linecap="round"/>
+<line class="s480" x1="363.0" y1="134.8" x2="458.7" y2="113.2" stroke="var(--c1)" stroke-width="2" stroke-linecap="round"/>
+<line class="s600" x1="458.7" y1="113.2" x2="554.3" y2="86.2" stroke="var(--c1)" stroke-width="2" stroke-linecap="round"/>
+<g class="s60" data-tip="23.2 GB peak|Offline factorization (xKV), 64 frames" tabindex="0" role="img" aria-label="Offline factorization (xKV), 64 frames: 23.2 GB peak"><circle cx="76.0" cy="91.6" r="14" fill="transparent"/><circle class="hl" cx="76.0" cy="91.6" r="5" fill="var(--c2)" stroke="var(--surface)" stroke-width="2"/></g>
+<g class="s250" data-tip="Out of memory|Offline factorization (xKV), 128 frames" tabindex="0" role="img" aria-label="Offline factorization (xKV), 128 frames: Out of memory"><rect x="225.3" y="20" width="84" height="64" fill="transparent"/><circle cx="267.3" cy="70" r="10" fill="var(--surface)"/><path class="hl" d="M261.3 64l12 12m0-12l-12 12" stroke="var(--c2)" stroke-width="3" stroke-linecap="round"/><text class="b" x="257.3" y="34" text-anchor="middle">offline fails</text><text x="257.3" y="50" text-anchor="middle">at 128 frames</text></g>
+<g class="s60" data-tip="19.7 GB peak|Chunked dense, 64 frames" tabindex="0" role="img" aria-label="Chunked dense, 64 frames: 19.7 GB peak"><circle cx="76.0" cy="186.1" r="14" fill="transparent"/><circle class="hl" cx="76.0" cy="186.1" r="5" fill="var(--c3)" stroke="var(--surface)" stroke-width="2"/></g>
+<g class="s210" data-tip="22.6 GB peak|Chunked dense, 128 frames" tabindex="0" role="img" aria-label="Chunked dense, 128 frames: 22.6 GB peak"><circle cx="267.3" cy="107.8" r="14" fill="transparent"/><circle class="hl" cx="267.3" cy="107.8" r="5" fill="var(--c3)" stroke="var(--surface)" stroke-width="2"/></g>
+<g class="s400" data-tip="Out of memory|Chunked dense, 160 frames" tabindex="0" role="img" aria-label="Chunked dense, 160 frames: Out of memory"><rect x="321.0" y="20" width="84" height="64" fill="transparent"/><circle cx="363.0" cy="70" r="10" fill="var(--surface)"/><path class="hl" d="M357.0 64l12 12m0-12l-12 12" stroke="var(--c3)" stroke-width="3" stroke-linecap="round"/><text class="b" x="373.0" y="34" text-anchor="middle">chunked fails</text><text x="373.0" y="50" text-anchor="middle">at 160 frames</text></g>
+<g class="s60" data-tip="18.8 GB peak|LoomKV, 64 frames" tabindex="0" role="img" aria-label="LoomKV, 64 frames: 18.8 GB peak"><circle cx="76.0" cy="210.4" r="14" fill="transparent"/><circle class="hl" cx="76.0" cy="210.4" r="5" fill="var(--c1)" stroke="var(--surface)" stroke-width="2"/></g>
+<g class="s210" data-tip="20.6 GB peak|LoomKV, 128 frames" tabindex="0" role="img" aria-label="LoomKV, 128 frames: 20.6 GB peak"><circle cx="267.3" cy="161.8" r="14" fill="transparent"/><circle class="hl" cx="267.3" cy="161.8" r="5" fill="var(--c1)" stroke="var(--surface)" stroke-width="2"/></g>
+<g class="s360" data-tip="21.6 GB peak|LoomKV, 160 frames" tabindex="0" role="img" aria-label="LoomKV, 160 frames: 21.6 GB peak"><circle cx="363.0" cy="134.8" r="14" fill="transparent"/><circle class="hl" cx="363.0" cy="134.8" r="5" fill="var(--c1)" stroke="var(--surface)" stroke-width="2"/></g>
+<g class="s480" data-tip="22.4 GB peak|LoomKV, 192 frames" tabindex="0" role="img" aria-label="LoomKV, 192 frames: 22.4 GB peak"><circle cx="458.7" cy="113.2" r="14" fill="transparent"/><circle class="hl" cx="458.7" cy="113.2" r="5" fill="var(--c1)" stroke="var(--surface)" stroke-width="2"/></g>
+<g class="s600" data-tip="23.4 GB peak|LoomKV, 224 frames" tabindex="0" role="img" aria-label="LoomKV, 224 frames: 23.4 GB peak"><circle cx="554.3" cy="86.2" r="14" fill="transparent"/><circle class="hl" cx="554.3" cy="86.2" r="5" fill="var(--c1)" stroke="var(--surface)" stroke-width="2"/></g>
+<g class="s760" data-tip="Out of memory|LoomKV, 256 frames" tabindex="0" role="img" aria-label="LoomKV, 256 frames: Out of memory"><rect x="608.0" y="20" width="84" height="64" fill="transparent"/><circle cx="650.0" cy="70" r="10" fill="var(--surface)"/><path class="hl" d="M644.0 64l12 12m0-12l-12 12" stroke="var(--c1)" stroke-width="3" stroke-linecap="round"/><text class="b" x="650.0" y="34" text-anchor="middle">LoomKV fails</text><text x="650.0" y="50" text-anchor="middle">at 256 frames</text></g>
+<text class="b s60" x="88" y="96">Offline factorization (xKV)</text>
+<text class="b s210" x="279" y="111">Chunked dense</text>
+<text class="b s600" x="558" y="112">LoomKV</text><text class="s600" x="558" y="128">23.4 GB at 224</text>
+</svg></div>
+<p>× marks a run that ran out of memory, so it has no peak value. The axis starts at 16 GB.</p>
+<h2>Sessions that stay in memory afterwards, 128 frames, same cap</h2>
+<div class="scroll"><svg viewBox="0 0 700 118" role="group" aria-label="Prefilled sessions held under a 24 GB cap at 128 frames">
+<text class="b" x="0" y="26">Chunked</text><text class="b" x="0" y="42">dense</text><g class="s860" data-tip="2.016 GB per session|Chunked dense: 1 session held" tabindex="0" role="img" aria-label="Chunked dense: 1 session held: 2.016 GB per session"><rect class="hl" x="104" y="18" width="268.1" height="24" rx="4" fill="var(--c3)"/></g><text class="n s860" x="560" y="39">1</text><text class="s860" x="582" y="28">session</text><text class="s860" x="582" y="43">2.016 GB each</text>
+<text class="b" x="0" y="87">LoomKV</text>
+<g class="s940" data-tip="0.355 GB per session|LoomKV: session 1 of 9 held" tabindex="0" role="img" aria-label="LoomKV: session 1 of 9 held: 0.355 GB per session"><rect class="hl" x="104.0" y="70" width="45.6" height="24" rx="4" fill="var(--c1)"/></g>
+<g class="s960" data-tip="0.355 GB per session|LoomKV: session 2 of 9 held" tabindex="0" role="img" aria-label="LoomKV: session 2 of 9 held: 0.355 GB per session"><rect class="hl" x="151.6" y="70" width="45.6" height="24" rx="4" fill="var(--c1)"/></g>
+<g class="s980" data-tip="0.355 GB per session|LoomKV: session 3 of 9 held" tabindex="0" role="img" aria-label="LoomKV: session 3 of 9 held: 0.355 GB per session"><rect class="hl" x="199.1" y="70" width="45.6" height="24" rx="4" fill="var(--c1)"/></g>
+<g class="s1000" data-tip="0.355 GB per session|LoomKV: session 4 of 9 held" tabindex="0" role="img" aria-label="LoomKV: session 4 of 9 held: 0.355 GB per session"><rect class="hl" x="246.7" y="70" width="45.6" height="24" rx="4" fill="var(--c1)"/></g>
+<g class="s1020" data-tip="0.355 GB per session|LoomKV: session 5 of 9 held" tabindex="0" role="img" aria-label="LoomKV: session 5 of 9 held: 0.355 GB per session"><rect class="hl" x="294.3" y="70" width="45.6" height="24" rx="4" fill="var(--c1)"/></g>
+<g class="s1040" data-tip="0.355 GB per session|LoomKV: session 6 of 9 held" tabindex="0" role="img" aria-label="LoomKV: session 6 of 9 held: 0.355 GB per session"><rect class="hl" x="341.9" y="70" width="45.6" height="24" rx="4" fill="var(--c1)"/></g>
+<g class="s1060" data-tip="0.355 GB per session|LoomKV: session 7 of 9 held" tabindex="0" role="img" aria-label="LoomKV: session 7 of 9 held: 0.355 GB per session"><rect class="hl" x="389.4" y="70" width="45.6" height="24" rx="4" fill="var(--c1)"/></g>
+<g class="s1080" data-tip="0.355 GB per session|LoomKV: session 8 of 9 held" tabindex="0" role="img" aria-label="LoomKV: session 8 of 9 held: 0.355 GB per session"><rect class="hl" x="437.0" y="70" width="45.6" height="24" rx="4" fill="var(--c1)"/></g>
+<g class="s1100" data-tip="0.355 GB per session|LoomKV: session 9 of 9 held" tabindex="0" role="img" aria-label="LoomKV: session 9 of 9 held: 0.355 GB per session"><rect class="hl" x="484.6" y="70" width="45.6" height="24" rx="4" fill="var(--c1)"/></g>
+<text class="n s1100" x="560" y="91">9</text><text class="s1100" x="582" y="80">sessions</text><text class="s1100" x="582" y="95">0.355 GB each</text>
+<text x="104" y="114">One block = one session; block width = its resident memory</text></svg></div>
+<p>Across every completed setting, on two model families, state per session is 5.7–7.7× smaller than with the chunked dense control.</p>
+<details><summary>Data table</summary><div class="scroll">
+<table><caption style="text-align:left">Peak prefill memory, GB, 24 GB cap</caption><tr><th scope="col">Frames</th><th scope="col">Dense</th><th scope="col">Offline xKV</th><th scope="col">Chunked dense</th><th scope="col">LoomKV</th></tr><tr><td>64</td><td>22.4</td><td>23.2</td><td>19.7</td><td>18.8</td></tr><tr><td>128</td><td>out of memory</td><td>out of memory</td><td>22.6</td><td>20.6</td></tr><tr><td>160</td><td>not run</td><td>not run</td><td>out of memory</td><td>21.6</td></tr><tr><td>192</td><td>not run</td><td>not run</td><td>not run</td><td>22.4</td></tr><tr><td>224</td><td>not run</td><td>not run</td><td>not run</td><td>23.4</td></tr><tr><td>256</td><td>not run</td><td>not run</td><td>out of memory</td><td>out of memory</td></tr></table>
+<table><caption style="text-align:left">Resident state per session, 24 GB cap, 128 frames</caption><tr><th scope="col">Method</th><th scope="col">Sessions held</th><th scope="col">GB each</th></tr><tr><td>Chunked dense</td><td>1</td><td>2.016</td></tr><tr><td>LoomKV</td><td>9</td><td>0.355</td></tr></table>
+</div></details>
+</main>
+<div id="tip" role="status"></div>
+<script>
+(function(){
+var d=document,r=d.documentElement,q=new URLSearchParams(location.search),m=d.querySelector('main'),b=d.getElementById('play');
+var th=q.get('theme');if(th==='light'||th==='dark')r.setAttribute('data-theme',th);
+if(q.get('bg')==='transparent')d.body.style.background='transparent';
+var rm=matchMedia('(prefers-reduced-motion: reduce)');
+function set(on){m.classList.toggle('anim',on);b.textContent=on?'Pause':'Play';b.setAttribute('aria-label',on?'Pause animation and show the final frame':'Play animation');}
+b.hidden=false;b.onclick=function(){set(!m.classList.contains('anim'));};
+set(!rm.matches&&q.get('play')!=='0');
+rm.addEventListener('change',function(){set(!rm.matches);});
+if(q.has('t'))d.getAnimations().forEach(function(a){a.pause();a.currentTime=1000*parseFloat(q.get('t'));});
+var tip=d.getElementById('tip');
+function show(e,x,y){var s=e.getAttribute('data-tip').split('|');tip.textContent='';var v=d.createElement('b');v.textContent=s[0];var l=d.createElement('span');l.textContent=s[1];tip.append(v,l);tip.style.display='block';
+tip.style.left=Math.max(4,Math.min(x+12,innerWidth-tip.offsetWidth-6))+'px';tip.style.top=(y+14+tip.offsetHeight>innerHeight?y-tip.offsetHeight-10:y+14)+'px';}
+function hide(){tip.style.display='none';}
+d.querySelectorAll('[data-tip]').forEach(function(e){
+e.addEventListener('pointermove',function(v){show(e,v.clientX,v.clientY);});e.addEventListener('pointerleave',hide);
+e.addEventListener('focus',function(){var c=e.getBoundingClientRect();show(e,c.left+c.width/2,c.top+c.height/2);});e.addEventListener('blur',hide);});
+})();
+</script>
+</body>
+</html>
